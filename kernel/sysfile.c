@@ -309,6 +309,32 @@ sys_open(void)
       return -1;
     }
     ilock(ip);
+
+    int count = 0;
+    while(ip->type == T_SYMLINK && !(omode & O_NOFOLLOW)){
+      char target[MAXPATH];
+      if(count >= 10){
+        iunlockput(ip);
+        end_op();
+        return -1;
+      }
+      
+      if(readi(ip, 0, (uint64)target, 0, ip->size) != ip->size){
+        iunlockput(ip);
+        end_op();
+        return -1;
+      }
+
+      iunlockput(ip);
+      ip = namei(target);
+      if(ip == 0){
+        end_op();
+        return -1;
+      }
+      ilock(ip);
+      count++;
+    }
+
     if(ip->type == T_DIR && omode != O_RDONLY){
       iunlockput(ip);
       end_op();
