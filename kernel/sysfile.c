@@ -504,9 +504,7 @@ sys_mmap(void)
   if(argint(5, &offset) < 0)
     return -1;
   
-  if(!f->writable && (prot & PROT_WRITE))
-    return -1;
-  if(!f->readable && (prot & PROT_READ))
+  if((flags & MAP_SHARED) && (!f->writable && (prot & PROT_WRITE)))
     return -1;
 
   struct proc *p = myproc();
@@ -554,7 +552,7 @@ sys_munmap_helper(uint64 addr, int length)
 
   // 先考虑一次请求解除单个的情况
   struct vma *v = p->vma;
-  while(v <= p->vma + NVMA - 1 && !(addr >= v->addr && addr < v->addr + v->length))
+  while(v <= p->vma + NVMA - 1 && (v->f == 0 || !(addr >= v->addr && addr < v->addr + v->length)))
     v++;
   if (v >= p->vma + NVMA)
     return -1;
