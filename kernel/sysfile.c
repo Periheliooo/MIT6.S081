@@ -504,6 +504,11 @@ sys_mmap(void)
   if(argint(5, &offset) < 0)
     return -1;
   
+  if(!f->writable && (prot & PROT_WRITE))
+    return -1;
+  if(!f->readable && (prot & PROT_READ))
+    return -1;
+
   struct proc *p = myproc();
   struct vma *v = p->vma;
   while(v <= p->vma + NVMA - 1 && v->f != 0)
@@ -530,15 +535,21 @@ sys_mmap(void)
   return addr;
 }
 
+uint64 sys_munmap_helper(uint64 addr, int length);
 uint64
 sys_munmap(void)
 {
-  uint64 addr;
+  uint64 addr;  // 先默认按页对齐
   int length;
-
   if(argaddr(0, &addr) < 0 || argint(1, &length) < 0)
     return -1;
 
+  return sys_munmap_helper(addr, length);
+}
+
+uint64
+sys_munmap_helper(uint64 addr, int length)
+{
   struct proc *p = myproc();
 
   // 先考虑一次请求解除单个的情况
@@ -548,6 +559,21 @@ sys_munmap(void)
   if (v >= p->vma + NVMA)
     return -1;
 
+  for(uint64 va = addr; va < addr + length; va += PGSIZE){
+      if(walkaddr(p->pagetable, va)){
+        pte_t *pte;
+        pte = walk(p->pagetable, va, 0);
+        if((v->flags & MAP_SHARED) && *pte & PTE_D){
+          begin_op();
+          ilock(v->f->ip);
+          writei(v->f->ip, 1, va, v->offset + va - v->addr, PGSIZE);
+          iunlock(v->f->ip);
+          end_op();
+        }
+        uvmunmap(p->pagetable, va, 1, 1);
+      }
+    }
+  
   if(addr == v->addr && length == v->length){
     fileclose(v->f);
     v->f = 0;
@@ -557,11 +583,6 @@ sys_munmap(void)
     v->offset += length;
   } else{
     v->length -= length;
-  }
-
-  for(uint64 a = addr; a < addr + length; a += PGSIZE){
-    if(walkaddr(p->pagetable, a))
-      uvmunmap(p->pagetable, a, 1, 1);
   }
   return 0;
 }

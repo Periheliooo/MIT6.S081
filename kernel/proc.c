@@ -336,6 +336,7 @@ reparent(struct proc *p)
   }
 }
 
+extern uint64 sys_munmap_helper(uint64 addr, int length);
 // Exit the current process.  Does not return.
 // An exited process remains in the zombie state
 // until its parent calls wait().
@@ -354,6 +355,12 @@ exit(int status)
       fileclose(f);
       p->ofile[fd] = 0;
     }
+  }
+
+  struct vma *v;
+  for(v = p->vma; v < p->vma + NVMA; v++){
+    if(v->f != 0)
+      sys_munmap_helper(v->addr, v->length);
   }
 
   begin_op();
