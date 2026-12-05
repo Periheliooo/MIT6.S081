@@ -492,7 +492,6 @@ sys_mmap(void)
   int length;
   int prot;
   int flags;
-  int fd;
   int offset;
   struct file *f;
 
@@ -505,12 +504,12 @@ sys_mmap(void)
   if(argint(5, &offset) < 0)
     return -1;
   
+  f->ref++;
   if(addr == 0){
-    
+
   }
 
-  struct vma *v;
-  v = vma;
+  struct vma *v = myproc()->vma;
   while(v->f != 0)
     v++;
   v->addr = addr;

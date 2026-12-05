@@ -88,14 +88,20 @@ usertrap(void)
       panic("kalloc");
 
     ilock(v->f->ip);
-    if((readi(v->f->ip, 0, (uint64)pa, v->offset, PGSIZE)) == -1){
+    int pgnum = (a - v->addr) / PGSIZE;
+    int r;
+    if((r = readi(v->f->ip, 0, (uint64)pa, v->offset + pgnum * PGSIZE, PGSIZE)) == -1){
       iunlock(v->f->ip);
       kfree(pa);
       exit(-1);
     }
+    if(r < PGSIZE){
+      memset(pa + r, 0, PGSIZE - r);
+    }
     iunlock(v->f->ip);
 
-    int flags = (v->prot & PROT_READ) ? PTE_R : 0 | (v-> prot & PROT_WRITE) ? PTE_W : 0;
+    int flags = ((v->prot & PROT_READ) ? PTE_R : 0) | ((v-> prot & PROT_WRITE) ? PTE_W : 0);
+    flags &= PTE_U;
     if(mappages(myproc()->pagetable, a, PGSIZE, (uint64)pa, flags) != 0){
       kfree(pa);
       exit(-1);

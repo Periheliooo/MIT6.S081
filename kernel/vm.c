@@ -434,27 +434,3 @@ copyinstr(pagetable_t pagetable, char *dst, uint64 srcva, uint64 max)
     return -1;
   }
 }
-
-struct vma vma[NVMA];
-
-void
-vmainit(void)
-{
-  struct vma *v;
-  for(v = vma; v < &vma[NVMA]; v++){
-    v->f = 0;
-  }
-}
-
-struct vma *
-which_vma(uint64 va)
-{
-  struct vma *v;
-  for(v = vma; v < &vma[NVMA]; v++){
-    if(v->f != 0){
-      if(va >= v->addr && va < v->addr + v->length)
-        return v;
-    }
-  }
-  return 0;
-}

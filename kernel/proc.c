@@ -654,3 +654,17 @@ procdump(void)
     printf("\n");
   }
 }
+
+struct vma *
+which_vma(uint64 va)
+{
+  struct vma *v;
+  struct vma *vma = myproc()->vma;
+  for(v = vma; v < &vma[NVMA]; v++){
+    if(v->f != 0){
+      if(va >= v->addr && va < v->addr + v->length)
+        return v;
+    }
+  }
+  return 0;
+}
