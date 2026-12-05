@@ -504,14 +504,22 @@ sys_mmap(void)
   if(argint(5, &offset) < 0)
     return -1;
   
-  f->ref++;
-  if(addr == 0){
+  struct proc *p = myproc();
+  struct vma *v = p->vma;
+  while(v <= &(p->vma[NVMA]) && v->f != 0)
+    v++;
+  if(v > p->vma)
+    return -1;
+  // 先判断是否可行，再做修改，减少回滚
 
+  if(addr == 0){
+    if((p->freemem - ((length - 1) / PGSIZE + 1) * PGSIZE) < p->sz)
+      return -1;
+    p->freemem -= ((length - 1) / PGSIZE + 1) * PGSIZE;
+    addr = p->freemem;  
   }
 
-  struct vma *v = myproc()->vma;
-  while(v->f != 0)
-    v++;
+  f = filedup(f);
   v->addr = addr;
   v->f = f;
   v->prot = prot;
@@ -519,7 +527,7 @@ sys_mmap(void)
   v->length = length;
   v->offset = offset;
 
-  return -1;
+  return addr;
 }
 
 uint64

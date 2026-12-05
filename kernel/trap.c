@@ -88,20 +88,20 @@ usertrap(void)
       panic("kalloc");
 
     ilock(v->f->ip);
-    int pgnum = (a - v->addr) / PGSIZE;
+    int pgnum = (a - v->addr) / PGSIZE; // 注意offset
     int r;
     if((r = readi(v->f->ip, 0, (uint64)pa, v->offset + pgnum * PGSIZE, PGSIZE)) == -1){
       iunlock(v->f->ip);
       kfree(pa);
       exit(-1);
-    }
+    } // 读的时候不会把物理页剩下的清空
     if(r < PGSIZE){
       memset(pa + r, 0, PGSIZE - r);
     }
     iunlock(v->f->ip);
 
     int flags = ((v->prot & PROT_READ) ? PTE_R : 0) | ((v-> prot & PROT_WRITE) ? PTE_W : 0);
-    flags &= PTE_U;
+    flags |= PTE_U;
     if(mappages(myproc()->pagetable, a, PGSIZE, (uint64)pa, flags) != 0){
       kfree(pa);
       exit(-1);
