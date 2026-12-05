@@ -99,7 +99,7 @@ read_head(void)
 // Write in-memory log header to disk.
 // This is the true point at which the
 // current transaction commits.
-// 提交点
+// 提交点, 将内存中的 logheader 写入磁盘
 static void
 write_head(void)
 {
@@ -176,6 +176,7 @@ end_op(void)
 }
 
 // Copy modified blocks from cache to log.
+// 将 buffer 中的数据写入磁盘 log
 static void
 write_log(void)
 {
@@ -212,6 +213,7 @@ commit()
 //   modify bp->data[]
 //   log_write(bp)
 //   brelse(bp)
+// 只登记块号
 void
 log_write(struct buf *b)
 {
