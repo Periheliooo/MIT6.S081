@@ -539,6 +539,29 @@ sys_munmap(void)
   if(argaddr(0, &addr) < 0 || argint(1, &length) < 0)
     return -1;
 
-  
+  struct proc *p = myproc();
+
+  // 先考虑一次请求解除单个的情况
+  struct vma *v = p->vma;
+  while(v <= p->vma + NVMA - 1 && !(addr >= v->addr && addr < v->addr + v->length))
+    v++;
+  if (v >= p->vma + NVMA)
+    return -1;
+
+  if(addr == v->addr && length == v->length){
+    fileclose(v->f);
+    v->f = 0;
+  } else if(addr == v->addr){
+    v->addr += length;
+    v->length -= length;
+    v->offset += length;
+  } else{
+    v->length -= length;
+  }
+
+  for(uint64 a = addr; a < addr + length; a += PGSIZE){
+    if(walkaddr(p->pagetable, a))
+      uvmunmap(p->pagetable, a, 1, 1);
+  }
   return 0;
 }
