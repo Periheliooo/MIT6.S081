@@ -2,9 +2,13 @@
 #include "param.h"
 #include "memlayout.h"
 #include "riscv.h"
+#include "fs.h"
 #include "spinlock.h"
+#include "sleeplock.h"
 #include "proc.h"
 #include "defs.h"
+#include "fcntl.h"
+#include "file.h"
 
 struct spinlock tickslock;
 uint ticks;
@@ -65,6 +69,39 @@ usertrap(void)
     intr_on();
 
     syscall();
+  } else if(r_scause() == 13 || r_scause() == 15){
+    uint64 va = r_stval();
+    uint64 a = PGROUNDDOWN(va);
+    struct vma *v;
+
+    if(!(v = which_vma(va)))
+      exit(-1);
+
+    if(r_scause() == 13 && !(v->prot & PROT_READ))
+      exit(-1);
+
+    if(r_scause() == 15 && !(v->prot & PROT_WRITE))
+      exit(-1);
+
+    char *pa = kalloc();
+    if(pa == 0)
+      panic("kalloc");
+
+    ilock(v->f->ip);
+    if((readi(v->f->ip, 0, (uint64)pa, v->offset, PGSIZE)) == -1){
+      iunlock(v->f->ip);
+      kfree(pa);
+      exit(-1);
+    }
+    iunlock(v->f->ip);
+
+    int flags = (v->prot & PROT_READ) ? PTE_R : 0 | (v-> prot & PROT_WRITE) ? PTE_W : 0;
+    if(mappages(myproc()->pagetable, a, PGSIZE, (uint64)pa, flags) != 0){
+      kfree(pa);
+      exit(-1);
+    }
+
+
   } else if((which_dev = devintr()) != 0){
     // ok
   } else {

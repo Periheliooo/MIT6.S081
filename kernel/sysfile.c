@@ -488,6 +488,38 @@ sys_pipe(void)
 uint64
 sys_mmap(void)
 {
+  uint64 addr;
+  int length;
+  int prot;
+  int flags;
+  int fd;
+  int offset;
+  struct file *f;
+
+  if(argaddr(0, &addr) < 0) 
+    return -1;
+  if(argint(1, &length) < 0 || argint(2, &prot) < 0 || argint(3, &flags) < 0)
+    return -1;
+  if(argfd(4, 0, &f) < 0 || f->type != FD_INODE)
+    return -1;
+  if(argint(5, &offset) < 0)
+    return -1;
+  
+  if(addr == 0){
+    
+  }
+
+  struct vma *v;
+  v = vma;
+  while(v->f != 0)
+    v++;
+  v->addr = addr;
+  v->f = f;
+  v->prot = prot;
+  v->flags = flags;
+  v->length = length;
+  v->offset = offset;
+
   return -1;
 }
 
