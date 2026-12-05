@@ -292,6 +292,9 @@ fork(void)
   }
   np->sz = p->sz;
 
+  memmove(np->vma, p->vma, sizeof(p->vma));
+  np->freemem = p->freemem;
+
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
 
@@ -303,6 +306,12 @@ fork(void)
     if(p->ofile[i])
       np->ofile[i] = filedup(p->ofile[i]);
   np->cwd = idup(p->cwd);
+
+  struct vma *v;
+  for(v = np->vma; v < np->vma + NVMA; v++){
+    if(v->f != 0)
+      v->f = filedup(v->f);
+  }
 
   safestrcpy(np->name, p->name, sizeof(p->name));
 
