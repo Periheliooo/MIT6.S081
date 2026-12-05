@@ -1,0 +1,5 @@
+{
+  "C_Cpp.default.compilerPath": "riscv64-unknown-elf-gcc",
+  "C_Cpp.default.includePath": ["${workspaceFolder}"],
+  "C_Cpp.default.defines": ["LAB_MMAP", "SOL_MMAP"]
+}
