@@ -506,9 +506,9 @@ sys_mmap(void)
   
   struct proc *p = myproc();
   struct vma *v = p->vma;
-  while(v <= &(p->vma[NVMA]) && v->f != 0)
+  while(v <= p->vma + NVMA - 1 && v->f != 0)
     v++;
-  if(v > p->vma)
+  if(v >= p->vma + NVMA)
     return -1;
   // 先判断是否可行，再做修改，减少回滚
 
@@ -533,5 +533,12 @@ sys_mmap(void)
 uint64
 sys_munmap(void)
 {
-  return -1;
+  uint64 addr;
+  int length;
+
+  if(argaddr(0, &addr) < 0 || argint(1, &length) < 0)
+    return -1;
+
+  
+  return 0;
 }
