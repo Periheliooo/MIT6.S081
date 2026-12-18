@@ -84,16 +84,12 @@ ksteal(void)
     if(t){
       int k = 0;
       h = t;
-      while(t && k < Batch_size -1){
+      while(t->next && k < Batch_size -1){
         t = t->next;
         k++;
       }
-      if(t == 0){
-        kmem[j].freelist = 0;
-      } else{
-        kmem[j].freelist = t->next;
-        t->next = 0;
-      }
+      kmem[j].freelist = t->next;
+      t->next = 0;
       release(&kmem[j].lock);
       pop_off();
       return h;
