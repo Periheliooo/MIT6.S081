@@ -97,7 +97,23 @@ bget(uint dev, uint blockno)
   }
 
   for(int j = (i + 1) % NBUCKET; j != i; j = (j + 1) % NBUCKET){
-    acquire(&bcache.lock[j]);
+    if(j < i){
+      release(&bcache.lock[i]);
+      acquire(&bcache.lock[j]);
+      acquire(&bcache.lock[i]);
+
+      // Recheck
+     for(b = bcache.head[i].next; b != &bcache.head[i]; b = b->next){
+       if(b->dev == dev && b->blockno == blockno){
+         b->refcnt++;
+         release(&bcache.lock[i]);
+         release(&bcache.lock[j]);
+         acquiresleep(&b->lock);
+         return b;
+       }
+     }
+    } else
+      acquire(&bcache.lock[j]);
     for(b = bcache.head[j].prev; b != &bcache.head[j]; b = b->prev){
       if(b->refcnt == 0) {
         b->prev->next = b->next;
